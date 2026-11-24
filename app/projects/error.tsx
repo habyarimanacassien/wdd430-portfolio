@@ -1,18 +1,40 @@
 "use client"; // Error boundaries must be Client Components.
 
-// Shown in place of a /projects/* page if its data fetch throws (for example,
-// the API returns an error). The projects layout and tabs stay on screen.
-export default function ProjectsError({ retry }: { error: unknown; retry: () => void }) {
+import Link from "next/link";
+import { useEffect } from "react";
+
+// Catches any uncaught error in a /projects/* page or Server Action, such as a
+// database that can't be reached or a failed delete. The projects layout
+// (heading and tabs) stays on screen. In Next.js 16 the recovery function is
+// called `retry` (older versions called it `reset`).
+export default function ProjectsError({ error, retry }: { error: unknown; retry: () => void }) {
+  useEffect(() => {
+    // Log the real error for the developer (browser console).
+    console.error("An uncaught error occurred:", error);
+  }, [error]);
+
   return (
-    <div role="alert" className="rounded border-l-4 border-red-600 bg-red-50 p-4 text-red-900">
-      <h2 className="mb-2 text-xl font-bold">Projects could not be loaded.</h2>
-      <button
-        type="button"
-        onClick={() => retry()}
-        className="rounded bg-red-700 px-3 py-1 text-white hover:bg-red-800"
-      >
-        Try again
-      </button>
+    <div
+      role="alert"
+      className="mx-auto mt-8 max-w-xl rounded-lg border border-red-300 bg-red-50 p-6 text-center text-red-900 shadow-sm"
+    >
+      <h1 className="text-2xl font-bold">Something went wrong!</h1>
+      <p className="mt-3">An unexpected error occurred. Please try again.</p>
+      <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+        <button
+          type="button"
+          onClick={() => retry()}
+          className="rounded-md bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-700 focus-visible:ring-offset-2"
+        >
+          Try Again
+        </button>
+        <Link
+          href="/projects"
+          className="rounded-md border border-red-700 px-4 py-2 font-semibold hover:bg-red-100"
+        >
+          Go Back to Projects
+        </Link>
+      </div>
     </div>
   );
 }

@@ -55,11 +55,19 @@ export default async function ProjectsOverview(props: PageProps<"/projects">) {
         </li>
       </ul>
 
-      <h2 className="mb-4 text-2xl font-semibold">All Projects</h2>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-2xl font-semibold">All Projects</h2>
+        <Link
+          href="/projects/create"
+          className="rounded-md bg-blue-700 px-4 py-2 font-semibold text-white hover:bg-blue-800"
+        >
+          + Add a Project
+        </Link>
+      </div>
       <ProjectSearch />
 
       {projects.length > 0 ? (
-        <ProjectList projects={projects} />
+        <ProjectList projects={projects} showActions />
       ) : (
         <p className="text-gray-700 dark:text-gray-300">
           No projects match &ldquo;{query}&rdquo;.

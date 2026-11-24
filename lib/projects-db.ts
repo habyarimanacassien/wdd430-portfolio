@@ -13,14 +13,23 @@ export interface ProjectRecord {
   description: string;
   technologies: string[];
   link?: string;
+  yearCompleted?: number;
 }
 
-// The database returns NULL for a missing link; TypeScript expects it to be absent.
-type ProjectRow = Omit<ProjectRecord, "link"> & { link: string | null };
+// The database returns NULL for a missing link or year; TypeScript expects
+// those fields to be absent instead.
+type ProjectRow = Omit<ProjectRecord, "link" | "yearCompleted"> & {
+  link: string | null;
+  yearCompleted: number | null;
+};
 
 function toRecord(row: ProjectRow): ProjectRecord {
-  const { link, ...rest } = row;
-  return link ? { ...rest, link } : rest;
+  const { link, yearCompleted, ...rest } = row;
+  return {
+    ...rest,
+    ...(link ? { link } : {}),
+    ...(yearCompleted !== null ? { yearCompleted } : {}),
+  };
 }
 
 export function isProjectType(value: string): value is ProjectType {
@@ -31,12 +40,14 @@ export function isProjectType(value: string): value is ProjectType {
 export async function getProjects(type?: ProjectType): Promise<ProjectRecord[]> {
   const { rows } = type
     ? await sql<ProjectRow>`
-        SELECT id, type, title, description, technologies, link
+        SELECT id, type, title, description, technologies, link,
+               year_completed AS "yearCompleted"
         FROM projects
         WHERE type = ${type}
         ORDER BY id`
     : await sql<ProjectRow>`
-        SELECT id, type, title, description, technologies, link
+        SELECT id, type, title, description, technologies, link,
+               year_completed AS "yearCompleted"
         FROM projects
         ORDER BY id`;
   return rows.map(toRecord);
@@ -48,7 +59,8 @@ export async function getProjectById(id: number): Promise<ProjectRecord | undefi
   if (!Number.isInteger(id) || id < 1 || id > 2147483647) return undefined;
 
   const { rows } = await sql<ProjectRow>`
-    SELECT id, type, title, description, technologies, link
+    SELECT id, type, title, description, technologies, link,
+               year_completed AS "yearCompleted"
     FROM projects
     WHERE id = ${id}`;
   return rows[0] ? toRecord(rows[0]) : undefined;
@@ -76,7 +88,8 @@ export async function fetchFilteredProjects(
   const offset = (currentPage - 1) * ITEMS_PER_PAGE;
 
   const { rows } = await sql<ProjectRow>`
-    SELECT id, type, title, description, technologies, link
+    SELECT id, type, title, description, technologies, link,
+               year_completed AS "yearCompleted"
     FROM projects
     WHERE title ILIKE ${pattern}
        OR description ILIKE ${pattern}
