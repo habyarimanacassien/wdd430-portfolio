@@ -16,14 +16,22 @@ const geistMono = Geist_Mono({
   display: "swap",
 });
 
+// Site-wide defaults (Week 5 metadata). Pages only set their own title part.
 export const metadata: Metadata = {
   title: {
-    default: "Cassien Habyarimana | Portfolio",
-    // Each page sets only its own part, e.g. "About" becomes "About | Cassien Habyarimana".
-    template: "%s | Cassien Habyarimana",
+    default: "Cassien Habyarimana | Project Portfolio",
+    // Each page sets only its own part, e.g. "About" becomes "About | Project Portfolio".
+    template: "%s | Project Portfolio",
   },
   description:
     "Portfolio of Cassien Habyarimana, a statistician and data scientist learning Next.js and React.",
+  // Turns relative URLs (like the Open Graph image) into full links for social sites.
+  metadataBase: new URL("https://wdd430-portfolio-two-psi.vercel.app"),
+  openGraph: {
+    siteName: "Cassien Habyarimana | Project Portfolio",
+    type: "website",
+    locale: "en_US",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

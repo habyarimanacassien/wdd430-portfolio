@@ -6,12 +6,72 @@
 import { sql } from "@vercel/postgres";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { AuthError } from "next-auth";
 import { z } from "zod";
+import { auth, signIn, signOut } from "@/auth";
 import {
   projectFormSchema,
   type ProjectFormFields,
   type ProjectFormState,
 } from "./project-schema";
+
+// ---------- Authentication (Week 5) ----------
+
+// Owner-only model: any signed-in user is the portfolio owner.
+// "Never trust the client": every action that changes data calls this first,
+// even though the buttons only appear inside the protected /dashboard pages,
+// because anyone can send a request to a Server Action directly.
+async function requireOwnerSession() {
+  const session = await auth();
+  if (!session?.user) throw new Error("Not authenticated");
+  return session;
+}
+
+// After sign-in, go back to the page that asked for it. Auth.js sends a full URL
+// ("http://localhost:3000/dashboard/projects/new"), so keep only its path and
+// query. A link to another website ("https://evil.example/x") therefore becomes
+// "/x" on THIS site: visitors can never be sent off-site.
+function safeRedirectPath(value: FormDataEntryValue | null) {
+  const fallback = "/dashboard/projects";
+  if (typeof value !== "string" || value === "") return fallback;
+  try {
+    const url = new URL(value, "http://placeholder.local");
+    return url.pathname.startsWith("//") ? fallback : url.pathname + url.search;
+  } catch {
+    return fallback;
+  }
+}
+
+// Used by components/login-form.tsx with useActionState.
+// Returns an error message to show, or redirects on success.
+export async function authenticate(
+  _prevState: string | undefined,
+  formData: FormData,
+): Promise<string | undefined> {
+  try {
+    await signIn("credentials", {
+      email: formData.get("email"),
+      password: formData.get("password"),
+      redirectTo: safeRedirectPath(formData.get("redirectTo")),
+    });
+  } catch (error) {
+    if (error instanceof AuthError) {
+      switch (error.type) {
+        case "CredentialsSignin":
+          return "Invalid email or password.";
+        default:
+          return "Something went wrong. Please try again.";
+      }
+    }
+    throw error; // re-throw so Next.js can perform the success redirect
+  }
+}
+
+export async function signOutAction() {
+  await signOut({ redirectTo: "/" });
+}
+
+// ---------- Shared helpers ----------
 
 const FIELDS: ProjectFormFields[] = [
   "type",
@@ -38,10 +98,11 @@ function isValidId(id: number) {
   return Number.isInteger(id) && id >= 1 && id <= 2147483647;
 }
 
-// Refresh every page that lists projects, so changes show up immediately.
+// Refresh every page that shows projects, so changes appear immediately.
 function refreshProjectPages() {
   revalidatePath("/");
-  revalidatePath("/projects", "layout"); // /projects and everything under it
+  revalidatePath("/projects", "layout"); // public /projects pages
+  revalidatePath("/dashboard", "layout"); // owner dashboard pages
 }
 
 // ---------- Create ----------
@@ -50,6 +111,8 @@ export async function createProject(
   _prevState: ProjectFormState,
   formData: FormData,
 ): Promise<ProjectFormState> {
+  await requireOwnerSession();
+
   const values = readForm(formData);
   const parsed = projectFormSchema().safeParse(values);
 
@@ -82,7 +145,7 @@ export async function createProject(
   }
 
   refreshProjectPages();
-  redirect("/projects"); // must be outside try/catch: redirect works by throwing
+  redirect("/dashboard/projects"); // must be outside try/catch: redirect works by throwing
 }
 
 // ---------- Update ----------
@@ -93,6 +156,8 @@ export async function updateProject(
   _prevState: ProjectFormState,
   formData: FormData,
 ): Promise<ProjectFormState> {
+  await requireOwnerSession();
+
   const values = readForm(formData);
   if (!isValidId(id)) {
     return { message: "Invalid project id.", values };
@@ -128,14 +193,16 @@ export async function updateProject(
   }
 
   refreshProjectPages();
-  redirect("/projects");
+  redirect("/dashboard/projects");
 }
 
 // ---------- Delete ----------
 
-// Called as deleteProject.bind(null, id) from each project card's delete button.
-// Errors are thrown (not returned), so app/projects/error.tsx shows them.
+// Called as deleteProject.bind(null, id) from each dashboard card's delete button.
+// Errors are thrown (not returned), so the dashboard's error.tsx shows them.
 export async function deleteProject(id: number): Promise<void> {
+  await requireOwnerSession();
+
   if (!isValidId(id)) {
     throw new Error("Invalid project id.");
   }

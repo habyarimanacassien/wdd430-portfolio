@@ -14,7 +14,7 @@ export interface Project {
 
 interface ProjectListProps {
   projects: Project[];
-  showActions?: boolean; // show Edit / Delete on each card (the /projects page)
+  showActions?: boolean; // show Edit / Delete on each card (owner dashboard only)
 }
 
 export default function ProjectList({ projects, showActions = false }: ProjectListProps) {
@@ -24,11 +24,12 @@ export default function ProjectList({ projects, showActions = false }: ProjectLi
         <ProjectCard
           key={project.id ?? project.title}
           {...project}
+          detailsHref={project.id ? `/projects/${project.id}` : undefined}
           actions={
             showActions && project.id ? (
               <>
                 <Link
-                  href={`/projects/${project.id}/edit`}
+                  href={`/dashboard/projects/${project.id}/edit`}
                   className="rounded-md border border-blue-700 px-3 py-1 text-sm font-semibold text-blue-700 hover:bg-blue-50"
                 >
                   Edit<span className="sr-only"> {project.title}</span>

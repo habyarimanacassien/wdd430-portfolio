@@ -1,17 +1,24 @@
-// Runs db/001-add-year-completed.sql against the database in .env.local.
+// Runs every db/*.sql file, in name order (001-..., 002-...), against the
+// database in .env.local. Each file is written to be safe to run again.
 // Usage:  npm run db:migrate
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { sql } from "@vercel/postgres";
 
-const file = new URL("../db/001-add-year-completed.sql", import.meta.url);
-const statement = (await readFile(file, "utf8"))
-  .split("\n")
-  .filter((line) => !line.trim().startsWith("--")) // drop comment lines
-  .join("\n")
-  .trim();
+const dir = new URL("../db/", import.meta.url);
+const files = (await readdir(dir)).filter((name) => name.endsWith(".sql")).sort();
 
-await sql.query(statement);
+for (const name of files) {
+  const statement = (await readFile(new URL(name, dir), "utf8"))
+    .split("\n")
+    .filter((line) => !line.trim().startsWith("--")) // drop comment lines
+    .join("\n")
+    .trim();
 
-const { rows } = await sql`SELECT id, title, year_completed FROM projects ORDER BY id`;
-console.log("Migration done. Current projects:");
-console.table(rows);
+  await sql.query(statement);
+  console.log(`✓ ${name}`);
+}
+
+const { rows } = await sql`
+  SELECT table_name FROM information_schema.tables
+  WHERE table_schema = 'public' ORDER BY table_name`;
+console.log("Tables now in the database:", rows.map((row) => row.table_name).join(", "));

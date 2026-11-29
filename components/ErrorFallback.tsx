@@ -1,13 +1,18 @@
-"use client"; // Error boundaries must be Client Components.
+"use client"; // used by error.tsx files, which must be Client Components
 
 import Link from "next/link";
 import { useEffect } from "react";
 
-// Catches any uncaught error in a /projects/* page or Server Action, such as a
-// database that can't be reached or a failed delete. The projects layout
-// (heading and tabs) stays on screen. In Next.js 16 the recovery function is
-// called `retry` (older versions called it `reset`).
-export default function ProjectsError({ error, retry }: { error: unknown; retry: () => void }) {
+interface ErrorFallbackProps {
+  error: unknown;
+  retry: () => void; // Next.js 16 name (older versions called it `reset`)
+  backHref: string;
+  backLabel: string;
+}
+
+// The "Something went wrong!" screen shared by app/(portfolio)/projects/error.tsx
+// and app/(admin)/dashboard/error.tsx.
+export default function ErrorFallback({ error, retry, backHref, backLabel }: ErrorFallbackProps) {
   useEffect(() => {
     // Log the real error for the developer (browser console).
     console.error("An uncaught error occurred:", error);
@@ -29,10 +34,10 @@ export default function ProjectsError({ error, retry }: { error: unknown; retry:
           Try Again
         </button>
         <Link
-          href="/projects"
+          href={backHref}
           className="rounded-md border border-red-700 px-4 py-2 font-semibold hover:bg-red-100"
         >
-          Go Back to Projects
+          {backLabel}
         </Link>
       </div>
     </div>

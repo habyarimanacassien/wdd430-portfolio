@@ -8,11 +8,11 @@ export const metadata: Metadata = {
   title: "Edit Project",
 };
 
-// /projects/1/edit, /projects/2/edit, ... ([id] is a dynamic route segment)
-export default async function EditProjectPage(props: PageProps<"/projects/[id]/edit">) {
+// /dashboard/projects/1/edit, ... ([id] is a dynamic route segment)
+export default async function EditProjectPage(props: PageProps<"/dashboard/projects/[id]/edit">) {
   const { id } = await props.params; // params is a Promise in Next.js 15+
 
-  // "/projects/abc/edit" or a missing project -> the 404 page in not-found.tsx
+  // "/dashboard/projects/abc/edit" or a missing project -> not-found.tsx
   if (!/^\d+$/.test(id)) notFound();
   const project = await getProjectById(Number(id));
   if (!project) notFound();
